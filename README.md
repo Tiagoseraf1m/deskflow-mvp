@@ -2,7 +2,7 @@
 
 Aplicação web desenvolvida como **Produto Mínimo Viável (MVP)** para a disciplina de **Projeto de Software**. O **DeskFlow** centraliza a abertura, triagem por prioridade e acompanhamento de ciclo de vida de solicitações internas de suporte técnico.
 
-🔗 **Demo Online:** [Insira aqui o link da Vercel após o deploy]
+🔗 **Demo Online:** (https://deskflow-mvp.vercel.app)
 
 ---
 
