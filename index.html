@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeskFlow — Gestão de Chamados & SLA</title>
+  <style>
+    :root {
+      --bg-main: #09090b;
+      --bg-sidebar: #0c0c0f;
+      --bg-card: #121216;
+      --bg-hover: #18181d;
+      --border: #27272a;
+      --border-light: #3f3f46;
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --info: #a855f7;
+      --ok: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0 0.5rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      display: grid;
+      place-items: center;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .logo strong { display: block; font-size: 1rem; letter-spacing: -0.02em; }
+    .logo span { font-size: 0.75rem; color: var(--text-muted); }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-top: 1.5rem;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: left;
+      width: 100%;
+    }
+
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .nav-item.active { background: rgba(99, 102, 241, 0.14); color: #818cf8; }
+
+    .nav-count {
+      margin-left: auto;
+      font-size: 0.75rem;
+      background: var(--bg-hover);
+      padding: 0.15rem 0.5rem;
+      border-radius: 99px;
+      color: var(--text-secondary);
+    }
+    .nav-count.warn { color: var(--warn); background: rgba(245, 158, 11, 0.12); }
+    .nav-count.info { color: #c084fc; background: rgba(168, 85, 247, 0.12); }
+    .nav-count.ok { color: var(--ok); background: rgba(16, 185, 129, 0.12); }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .sla-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 0.85rem;
+      border-radius: 8px;
+    }
+
+    .sla-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+
+    .progress-track {
+      height: 6px;
+      background: var(--bg-hover);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #10b981);
+      transition: width 0.3s ease;
+    }
+
+    .btn-reset {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.55rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: 0.15s;
+      width: 100%;
+    }
+    .btn-reset:hover { border-color: var(--border-light); color: var(--text-primary); }
+
+    .main-content {
+      padding: 2rem 2.5rem;
+      max-width: 1150px;
+      width: 100%;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .topbar h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { margin: 0.25rem 0 0; font-size: 0.875rem; color: var(--text-secondary); }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.65rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+      transition: 0.15s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.6rem;
+    }
+
+    .kpi-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+    }
+    .kpi-icon.blue { background: rgba(99, 102, 241, 0.14); color: #818cf8; }
+    .kpi-icon.amber { background: rgba(245, 158, 11, 0.14); color: var(--warn); }
+    .kpi-icon.purple { background: rgba(168, 85, 247, 0.14); color: #c084fc; }
+    .kpi-icon.green { background: rgba(16, 185, 129, 0.14); color: var(--ok); }
+
+    .kpi-card h2 { margin: 0; font-size: 1.75rem; font-weight: 700; }
+
+    .controls-bar {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .search-box {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 0.85rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-box input, select {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      padding: 0.65rem 0.85rem;
+      outline: none;
+      transition: 0.15s;
+    }
+
+    .search-box input { width: 100%; padding-left: 2.4rem; }
+    .search-box input:focus, select:focus { border-color: var(--accent); }
+
+    .ticket-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .ticket-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.25rem;
+      transition: 0.15s;
+    }
+
+    .ticket-card:hover {
+      border-color: var(--border-light);
+      background: var(--bg-hover);
+    }
+
+    .ticket-card.done { opacity: 0.6; }
+
+    .ticket-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.4rem;
+    }
+
+    .ticket-id {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg-main);
+      padding: 0.15rem 0.45rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .ticket-title { font-weight: 600; font-size: 0.98rem; }
+    .ticket-card.done .ticket-title { text-decoration: line-through; color: var(--text-secondary); }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.18rem 0.55rem;
+      border-radius: 99px;
+    }
+    .pill.alta { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .pill.media { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+    .pill.baixa { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+
+    .status-tag {
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-secondary);
+    }
+
+    .ticket-desc {
+      margin: 0 0 0.6rem;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .ticket-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .ticket-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.8rem;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .action-btn:hover { border-color: var(--border-light); background: var(--bg-card); }
+    .action-btn.complete { border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
+    .action-btn.complete:hover { background: rgba(16, 185, 129, 0.15); }
+    .action-btn.delete { color: #f87171; border-color: transparent; background: transparent; padding: 0.45rem 0.65rem; }
+    .action-btn.delete:hover { background: rgba(239, 68, 68, 0.15); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      place-items: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 500px;
+      padding: 1.5rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.25rem;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.15rem; }
+    .modal-header span { font-size: 0.8rem; color: var(--text-secondary); }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 0.25rem;
+      font-size: 1.1rem;
+    }
+    .icon-btn:hover { color: var(--text-primary); }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+    label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 0.4rem; }
+
+    .modal input, .modal select, .modal textarea {
+      width: 100%;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      outline: none;
+    }
+    .modal input:focus, .modal select:focus, .modal textarea:focus { border-color: var(--accent); }
+    .modal textarea { min-height: 90px; resize: vertical; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      margin-top: 1.25rem;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { color: var(--text-primary); border-color: var(--border-light); }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #18181b;
+      border: 1px solid var(--border-light);
+      color: var(--text-primary);
+      padding: 0.75rem 1.1rem;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: 0.2s;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .main-content { padding: 1.5rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="logo">
+          <div class="logo-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <div>
+            <strong>DeskFlow</strong>
+            <span>Workspace TI</span>
+          </div>
+        </div>
+
+        <nav class="nav-menu">
+          <button type="button" class="nav-item active" onclick="mudarFiltroStatus('Todos', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            Todos os Chamados
+            <span class="nav-count" id="navTotal">0</span>
+          </button>
+          <button type="button" class="nav-item" onclick="mudarFiltroStatus('Aberto', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Em Aberto
+            <span class="nav-count warn" id="navOpen">0</span>
+          </button>
+          <button type="button" class="nav-item" onclick="mudarFiltroStatus('Em Andamento', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Em Atendimento
+            <span class="nav-count info" id="navProgress">0</span>
+          </button>
+          <button type="button" class="nav-item" onclick="mudarFiltroStatus('Concluído', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Resolvidos
+            <span class="nav-count ok" id="navDone">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sla-box">
+          <div class="sla-header">
+            <span>Taxa de Resolução</span>
+            <strong id="slaPercent">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="slaBar"></div>
+          </div>
+        </div>
+        <button type="button" class="btn-reset" onclick="restaurarDemo()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Restaurar Dados Demo
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="viewTitle">Todos os Chamados</h1>
+          <p class="subtitle">Acompanhe, priorize e resolva solicitações internas em tempo real.</p>
+        </div>
+        <button type="button" class="btn-primary" onclick="abrirModal()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Novo Chamado
+        </button>
+      </header>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Total Registrado</span>
+            <div class="kpi-icon blue">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+            </div>
+          </div>
+          <h2 id="totalCount">0</h2>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Pendentes / Fila</span>
+            <div class="kpi-icon amber">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+          </div>
+          <h2 id="openCount">0</h2>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Em Atendimento</span>
+            <div class="kpi-icon purple">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+          </div>
+          <h2 id="progressCount">0</h2>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Concluídos</span>
+            <div class="kpi-icon green">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+          <h2 id="doneCount">0</h2>
+        </div>
+      </section>
+
+      <section class="controls-bar">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="busca" placeholder="Pesquisar por protocolo, título, setor ou solicitante..." oninput="render()">
+        </div>
+        <select id="filtroPrioridade" onchange="render()">
+          <option value="Todas">Prioridade: Todas</option>
+          <option value="alta">Alta Urgência</option>
+          <option value="media">Média</option>
+          <option value="baixa">Baixa</option>
+        </select>
+      </section>
+
+      <section id="lista" class="ticket-list"></section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" onclick="fecharModalFora(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3>Abrir Novo Chamado</h3>
+          <span>Preencha os detalhes para triagem técnica</span>
+        </div>
+        <button type="button" class="icon-btn" onclick="fecharModal()">✕</button>
+      </div>
+      <form onsubmit="adicionarChamado(event)">
+        <div class="form-group">
+          <label for="titulo">Título da Solicitação</label>
+          <input type="text" id="titulo" placeholder="Ex: Erro de autenticação no portal interno" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="setor">Solicitante / Setor</label>
+            <input type="text" id="setor" placeholder="Ex: Mariana • RH" required>
+          </div>
+          <div class="form-group">
+            <label for="prioridade">Prioridade</label>
+            <select id="prioridade">
+              <option value="alta">Alta (Crítico)</option>
+              <option value="media" selected>Média (Padrão)</option>
+              <option value="baixa">Baixa (Melhoria)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="descricao">Descrição do Problema</label>
+          <textarea id="descricao" placeholder="Descreva o contexto, mensagens de erro ou impacto..." required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="fecharModal()">Cancelar</button>
+          <button type="submit" class="btn-primary">Criar Chamado</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const dadosIniciais = [
+      {
+        id: 'DF-1042',
+        titulo: 'Instabilidade na rede Wi-Fi corporativa (2º andar)',
+        setor: 'Marcos Silva • Operações',
+        prioridade: 'alta',
+        descricao: 'Quedas intermitentes de conexão afetando as estações de atendimento desde as 08h30.',
+        status: 'Em Andamento',
+        data: '05/12/2026 • 09:15'
+      },
+      {
+        id: 'DF-1041',
+        titulo: 'Provisionamento de acesso ao ERP Financeiro',
+        setor: 'Júlia Mendes • Financeiro',
+        prioridade: 'media',
+        descricao: 'Solicitação de perfil de leitura e exportação de relatórios fiscais para nova analista.',
+        status: 'Aberto',
+        data: '05/12/2026 • 10:40'
+      },
+      {
+        id: 'DF-1040',
+        titulo: 'Substituição de kit periféricos (teclado mecânico)',
+        setor: 'Rafael Costa • Comercial',
+        prioridade: 'baixa',
+        descricao: 'Tecla Enter apresentando duplo clique intermitente na estação 14.',
+        status: 'Concluído',
+        data: '04/12/2026 • 16:20'
+      }
+    ];
+
+    let chamados = [];
+    try {
+      const salvo = localStorage.getItem('deskflow_mvp_final');
+      chamados = salvo ? JSON.parse(salvo) : JSON.parse(JSON.stringify(dadosIniciais));
+    } catch (e) {
+      chamados = JSON.parse(JSON.stringify(dadosIniciais));
+    }
+
+    let filtroStatusAtual = 'Todos';
+
+    function salvar() {
+      try {
+        localStorage.setItem('deskflow_mvp_final', JSON.stringify(chamados));
+      } catch (e) {}
+    }
+
+    function mostrarToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function abrirModal() {
+      document.getElementById('modalBackdrop').classList.add('open');
+      setTimeout(() => document.getElementById('titulo').focus(), 50);
+    }
+
+    function fecharModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function fecharModalFora(e) {
+      if (e.target.id === 'modalBackdrop') fecharModal();
+    }
+
+    function mudarFiltroStatus(status, botao) {
+      filtroStatusAtual = status;
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      botao.classList.add('active');
+      document.getElementById('viewTitle').textContent = status === 'Todos' ? 'Todos os Chamados' : 'Chamados: ' + status;
+      render();
+    }
+
+    function restaurarDemo() {
+      chamados = JSON.parse(JSON.stringify(dadosIniciais));
+      salvar();
+      render();
+      mostrarToast('Dados de demonstração restaurados.');
+    }
+
+    function adicionarChamado(e) {
+      e.preventDefault();
+      const agora = new Date();
+      const dataFmt = agora.toLocaleDateString('pt-BR') + ' • ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const codigo = 'DF-' + Math.floor(1043 + Math.random() * 8900);
+
+      chamados.unshift({
+        id: codigo,
+        titulo: document.getElementById('titulo').value.trim(),
+        setor: document.getElementById('setor').value.trim(),
+        prioridade: document.getElementById('prioridade').value,
+        descricao: document.getElementById('descricao').value.trim(),
+        status: 'Aberto',
+        data: dataFmt
+      });
+
+      e.target.reset();
+      fecharModal();
+      salvar();
+      render();
+      mostrarToast('Chamado ' + codigo + ' criado com sucesso.');
+    }
+
+    function avancarStatus(id) {
+      for (let i = 0; i < chamados.length; i++) {
+        if (chamados[i].id === id) {
+          const atual = chamados[i].status;
+          const proximo = atual === 'Aberto' ? 'Em Andamento' : atual === 'Em Andamento' ? 'Concluído' : 'Aberto';
+          chamados[i].status = proximo;
+          mostrarToast('Status alterado para: ' + proximo);
+          break;
+        }
+      }
+      salvar();
+      render();
+    }
+
+    function excluirChamado(id) {
+      chamados = chamados.filter(item => item.id !== id);
+      salvar();
+      render();
+      mostrarToast('Chamado removido.');
+    }
+
+    function render() {
+      const filtroPrio = document.getElementById('filtroPrioridade').value;
+      const termo = document.getElementById('busca').value.toLowerCase();
+      const lista = document.getElementById('lista');
+      lista.innerHTML = '';
+
+      const total = chamados.length;
+      const abertos = chamados.filter(t => t.status === 'Aberto').length;
+      const andamento = chamados.filter(t => t.status === 'Em Andamento').length;
+      const concluidos = chamados.filter(t => t.status === 'Concluído').length;
+      const taxa = total ? Math.round((concluidos / total) * 100) : 0;
+
+      document.getElementById('totalCount').textContent = total;
+      document.getElementById('openCount').textContent = abertos;
+      document.getElementById('progressCount').textContent = andamento;
+      document.getElementById('doneCount').textContent = concluidos;
+
+      document.getElementById('navTotal').textContent = total;
+      document.getElementById('navOpen').textContent = abertos;
+      document.getElementById('navProgress').textContent = andamento;
+      document.getElementById('navDone').textContent = concluidos;
+
+      document.getElementById('slaPercent').textContent = taxa + '%';
+      document.getElementById('slaBar').style.width = taxa + '%';
+
+      const filtrados = chamados.filter(t => {
+        const matchStatus = filtroStatusAtual === 'Todos' || t.status === filtroStatusAtual;
+        const matchPrio = filtroPrio === 'Todas' || t.prioridade === filtroPrio;
+        const matchTexto = t.titulo.toLowerCase().includes(termo) || t.setor.toLowerCase().includes(termo) || t.id.toLowerCase().includes(termo);
+        return matchStatus && matchPrio && matchTexto;
+      });
+
+      if (filtrados.length === 0) {
+        lista.innerHTML = '<div class="kpi-card" style="text-align:center; padding:3rem 1rem; color:var(--text-muted);">Nenhum chamado encontrado para os filtros selecionados.</div>';
+        return;
+      }
+
+      filtrados.forEach(t => {
+        const isDone = t.status === 'Concluído';
+        const nextLabel = t.status === 'Aberto' ? 'Iniciar' : t.status === 'Em Andamento' ? 'Concluir' : 'Reabrir';
+        const btnClass = t.status === 'Em Andamento' ? 'action-btn complete' : 'action-btn';
+
+        const card = document.createElement('article');
+        card.className = 'ticket-card' + (isDone ? ' done' : '');
+        card.innerHTML =
+          '<div>' +
+            '<div class="ticket-header">' +
+              '<span class="ticket-id">' + t.id + '</span>' +
+              '<span class="ticket-title">' + t.titulo + '</span>' +
+              '<span class="pill ' + t.prioridade + '">' + t.prioridade.toUpperCase() + '</span>' +
+              '<span class="status-tag">' + t.status + '</span>' +
+            '</div>' +
+            '<p class="ticket-desc">' + t.descricao + '</p>' +
+            '<div class="ticket-meta">' +
+              '<span>' + t.setor + '</span>' +
+              '<span>•</span>' +
+              '<span>' + t.data + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ticket-actions">' +
+            '<button type="button" class="' + btnClass + '" onclick="avancarStatus(\'' + t.id + '\')">' + nextLabel + '</button>' +
+            '<button type="button" class="action-btn delete" title="Excluir" onclick="excluirChamado(\'' + t.id + '\')">✕</button>' +
+          '</div>';
+
+        lista.appendChild(card);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
