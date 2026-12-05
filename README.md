@@ -40,3 +40,4 @@ Como o projeto foi construído sem dependências externas ou etapas complexas de
 1. Clonar este repositório:
    ```bash
    git clone [https://github.com/seu-usuario/deskflow-mvp.git](https://github.com/seu-usuario/deskflow-mvp.git)
+Validação e revisão técnica concluídas em Dezembro de 2026.
