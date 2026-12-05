@@ -1,0 +1,22 @@
+name: Uptime Monitor - DeskFlow Production
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar disponibilidade HTTP (Status UP)
+        run: |
+          URL="https://deskflow-mvp.vercel.app"
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL")
+          echo "URL monitorada: $URL | HTTP Status: $STATUS"
+          if [ "$STATUS" -eq 200 ]; then
+            echo "STATUS UP: Aplicação online e respondendo sem falhas."
+          else
+            echo "STATUS DOWN: Falha de disponibilidade detectada (HTTP $STATUS)."
+            exit 1
+          fi
